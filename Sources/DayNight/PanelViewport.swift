@@ -17,6 +17,14 @@ final class PanelViewport: NSScrollView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// SwiftUI can move keyboard focus below the fold without scrolling its AppKit host.
+    func revealFocus(_ view: NSView) {
+        guard hasVerticalScroller, let documentView, view.isDescendant(of: documentView) else { return }
+        let row = documentView.convert(view.bounds, from: view).insetBy(dx: 0, dy: -6)
+        guard row.height < contentSize.height else { return }
+        documentView.scrollToVisible(row)
+    }
+
     /// Called again as the content changes, even when the window is already
     /// at its height limit. Keep the current scroll position between updates.
     func fit(_ size: NSSize, below anchor: NSRect, in visible: NSRect) -> NSRect {

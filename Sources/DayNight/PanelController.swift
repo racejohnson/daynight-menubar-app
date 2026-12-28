@@ -177,6 +177,15 @@ private final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
+    @discardableResult
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let accepted = super.makeFirstResponder(responder)
+        if accepted, let view = responder as? NSView {
+            (view.enclosingScrollView as? PanelViewport)?.revealFocus(view)
+        }
+        return accepted
+    }
+
     override func cancelOperation(_ sender: Any?) {
         onCancel?()
     }

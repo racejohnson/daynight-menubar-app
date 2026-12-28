@@ -136,6 +136,7 @@ private struct LevelSlider: View {
             .clipShape(Capsule())
             .overlay(Capsule(style: .circular).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
             .contentShape(Capsule())
+            .allowsWindowActivationEvents(true)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in
                     guard canSet, geometry.size.width > 0 else { return }

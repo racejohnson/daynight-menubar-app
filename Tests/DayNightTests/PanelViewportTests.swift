@@ -68,6 +68,21 @@ struct PanelViewportTests {
         }
     }
 
+    @Test func keyboardFocusScrollsInBothDirections() {
+        let viewport = PanelViewport()
+        let document = NSView(frame: NSRect(x: 0, y: 0, width: 312, height: 980))
+        viewport.documentView = document
+        viewport.frame = viewport.fit(document.frame.size, below: anchor, in: visible)
+        viewport.layoutSubtreeIfNeeded()
+        let row = NSView()
+        document.addSubview(row)
+        for y: CGFloat in [12, 920, 12] {
+            row.frame = NSRect(x: 10, y: y, width: 292, height: 40)
+            viewport.revealFocus(row)
+            #expect(viewport.documentVisibleRect.contains(row.frame.insetBy(dx: 0, dy: -6)))
+        }
+    }
+
     @Test func tallContentRemainsReachableAndShrinksBack() {
         let viewport = PanelViewport()
         let document = NSHostingView(rootView: Color.clear.frame(width: 312, height: 980))
