@@ -1,0 +1,38 @@
+import AppKit
+
+/// Keep the hosting view at its natural height. Only the glass and its
+/// viewport stop at the Dock, so the last controls are always reachable.
+@MainActor
+final class PanelViewport: NSScrollView {
+    init() {
+        super.init(frame: .zero)
+        drawsBackground = false
+        borderType = .noBorder
+        scrollerStyle = .overlay
+        verticalScrollElasticity = .none
+        horizontalScrollElasticity = .none
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Called again as the content changes, even when the window is already
+    /// at its height limit. Keep the current scroll position between updates.
+    func fit(_ size: NSSize, below anchor: NSRect, in visible: NSRect) -> NSRect {
+        let margin: CGFloat = 8
+        let top = min(anchor.minY, visible.maxY) - 6
+        let height = min(size.height, max(0, top - visible.minY - margin))
+        let scrolls = height < size.height
+        if hasVerticalScroller != scrolls { hasVerticalScroller = scrolls }
+        if documentView?.frame.size != size { documentView?.setFrameSize(size) }
+
+        // If macOS uses a permanent scroll bar, leave the text its full width.
+        let width = Self.frameSize(
+            forContentSize: size, horizontalScrollerClass: nil,
+            verticalScrollerClass: scrolls ? NSScroller.self : nil,
+            borderType: .noBorder, controlSize: .regular, scrollerStyle: scrollerStyle
+        ).width
+        let x = min(max((anchor.midX - width / 2).rounded(), visible.minX + margin), visible.maxX - margin - width)
+        return NSRect(x: x, y: top - height, width: width, height: height)
+    }
+}
