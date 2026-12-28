@@ -40,6 +40,34 @@ struct PanelViewportTests {
         }
     }
 
+    @Test func refitsWhenContentChangesInsideAnExplicitDocumentFrame() async {
+        let viewport = PanelViewport()
+        let document = NSHostingView(rootView: MeasuredPanel(content: Color.clear.frame(width: 312, height: 335)))
+        document.sizingOptions = [.intrinsicContentSize]
+        viewport.documentView = document
+        let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = viewport
+        let anchor = anchor, visible = visible
+        document.rootView.onResize = { [weak document, weak window, weak viewport] in
+            guard let document, let window, let viewport else { return }
+            window.setFrame(viewport.fit(document.fittingSize, below: anchor, in: visible), display: false)
+        }
+        window.setFrame(viewport.fit(document.fittingSize, below: anchor, in: visible), display: false)
+        let top = window.frame.maxY
+        for height: CGFloat in [210, 980, 725, 335] {
+            document.rootView.content = Color.clear.frame(width: 312, height: height)
+            // Drive an offscreen layout pass without ordering a window onto the desktop.
+            for _ in 0..<10 where document.frame.height != height {
+                document.layoutSubtreeIfNeeded()
+                await Task.yield()
+            }
+            #expect(document.frame.height == height)
+            #expect(window.frame.maxY == top)
+            #expect(window.frame.height == min(height, top - visible.minY - 8))
+            #expect(viewport.hasVerticalScroller == (height > window.frame.height))
+        }
+    }
+
     @Test func tallContentRemainsReachableAndShrinksBack() {
         let viewport = PanelViewport()
         let document = NSHostingView(rootView: Color.clear.frame(width: 312, height: 980))

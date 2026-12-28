@@ -11,6 +11,7 @@ import DayNightCore
 enum SelfTest {
     static func run(demo: Demo, panel: PanelController, button: NSStatusBarButton) {
         let model = demo.model
+        panel.dismissesForOutsideActivity = false
         Task {
             // Let the item take its place in the menu bar, and the model read the hardware.
             try? await Task.sleep(for: .milliseconds(1200))
@@ -67,7 +68,7 @@ enum SelfTest {
             await click(bar, at, right: true)
             try? await Task.sleep(for: .milliseconds(500))
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0 !== bar && $0 is NSPanel }) else {
-                print("selftest: FAIL · the panel did not stay open (a click in another app closes it). Run it again and keep your hands off.")
+                print("selftest: FAIL · No visible panel.")
                 Demo.cleanUp()
                 exit(1)
             }
@@ -123,10 +124,11 @@ enum SelfTest {
             let atCorner = corner.map { abs(window.frame.maxX - ($0.maxX - 8)) <= 1 && abs(window.frame.maxY - ($0.maxY - 6)) <= 1 }
             check("hidden item fallback", panel.isVisible && atCorner == true, "\(window.frame)")
             panel.close()
+            panel.dismissesForOutsideActivity = true
             _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
-            try? await Task.sleep(for: .milliseconds(220))
             check("reopen shows the panel", panel.isVisible, "\(window.frame)")
-            panel.close()
+            NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
+            check("outside activity dismisses", !panel.isVisible, "panel visible: \(panel.isVisible)")
 
             print("selftest: \(failures == 0 ? "all checks passed" : "\(failures) check(s) FAILED")")
             Demo.cleanUp()

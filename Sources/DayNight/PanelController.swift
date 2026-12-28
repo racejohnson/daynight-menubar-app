@@ -5,11 +5,13 @@ import SwiftUI
 @MainActor
 final class PanelController {
     var onVisibilityChange: ((Bool) -> Void)?
+    /// Synthetic clicks should not depend on what other apps do during the test.
+    var dismissesForOutsideActivity = true
 
     private let model: AppModel
     private let panel = FloatingPanel()
     private let viewport = PanelViewport()
-    private let content: SizeReportingHostingView<PanelView>
+    private let content: NSHostingView<MeasuredPanel<PanelView>>
     private var anchor: NSRect = .zero
     private var screen: NSScreen?
     private var monitors: [Any] = []
@@ -21,7 +23,7 @@ final class PanelController {
 
     init(model: AppModel) {
         self.model = model
-        content = SizeReportingHostingView(rootView: PanelView(model: model))
+        content = NSHostingView(rootView: MeasuredPanel(content: PanelView(model: model)))
         content.sizingOptions = [.intrinsicContentSize]
 
         let glass = NSGlassEffectView()
@@ -30,7 +32,7 @@ final class PanelController {
         glass.contentView = viewport
         panel.contentView = RoundedClipView(content: glass, cornerRadius: Self.cornerRadius)
 
-        content.onSizeChange = { [weak self] in self?.fit() }
+        content.rootView.onResize = { [weak self] in self?.fit() }
         panel.onCancel = { [weak self] in self?.close() }
     }
 
@@ -87,7 +89,7 @@ final class PanelController {
             }
         }
         refreshShadow()
-        startMonitoring()
+        if dismissesForOutsideActivity { startMonitoring() }
         onVisibilityChange?(true)
     }
 
@@ -211,15 +213,4 @@ private final class RoundedClipView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-}
-
-/// Reports SwiftUI content-size changes so the panel can refit while open.
-private final class SizeReportingHostingView<Content: View>: NSHostingView<Content> {
-    var onSizeChange: (@MainActor () -> Void)?
-
-    override func invalidateIntrinsicContentSize() {
-        super.invalidateIntrinsicContentSize()
-        // Refit after the current layout pass, not in the middle of it.
-        Task { [weak self] in self?.onSizeChange?() }
-    }
 }

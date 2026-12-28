@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// Keep the hosting view at its natural height. Only the glass and its
 /// viewport stop at the Dock, so the last controls are always reachable.
@@ -58,5 +59,22 @@ struct PanelAnchor {
 
     static func inMenuBar(_ item: NSRect, on screen: NSRect, above visible: NSRect) -> Bool {
         !item.isEmpty && item.intersects(screen) && item.maxY >= visible.maxY
+    }
+}
+
+/// A scroll document has an explicit frame. Measure the panel before that
+/// frame can stretch or compress it, including while setup rows disappear.
+struct MeasuredPanel<Content: View>: View {
+    var content: Content
+    var onResize: (@MainActor () -> Void)?
+
+    var body: some View {
+        content
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+                // Let SwiftUI finish layout before resizing its window.
+                guard let onResize else { return }
+                Task { @MainActor in onResize() }
+            }
     }
 }
