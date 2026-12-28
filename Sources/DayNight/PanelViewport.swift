@@ -36,3 +36,27 @@ final class PanelViewport: NSScrollView {
         return NSRect(x: x, y: top - height, width: width, height: height)
     }
 }
+
+/// Reopening from Spotlight must work even when macOS has no room for the item.
+@MainActor
+struct PanelAnchor {
+    let rect: NSRect
+    let screen: NSScreen
+
+    static func menuBar(_ button: NSStatusBarButton?) -> Self? {
+        guard let button, let window = button.window, let screen = window.screen,
+              inMenuBar(window.frame, on: screen.frame, above: screen.visibleFrame),
+              !button.bounds.isEmpty else { return nil }
+        return Self(rect: window.convertToScreen(button.convert(button.bounds, to: nil)), screen: screen)
+    }
+
+    static func topRight() -> Self? {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return nil }
+        let visible = screen.visibleFrame
+        return Self(rect: NSRect(x: visible.maxX, y: visible.maxY, width: 0, height: 0), screen: screen)
+    }
+
+    static func inMenuBar(_ item: NSRect, on screen: NSRect, above visible: NSRect) -> Bool {
+        !item.isEmpty && item.intersects(screen) && item.maxY >= visible.maxY
+    }
+}

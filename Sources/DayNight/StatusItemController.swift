@@ -31,8 +31,8 @@ final class StatusItemController: NSObject {
         button.setAccessibilityHelp("Switches between Day and Away. The actions show the panel or switch to a mode.")
         button.setAccessibilityCustomActions(
             [NSAccessibilityCustomAction(name: "Show Panel") { [weak self] in
-                guard let self, let button = self.item.button else { return false }
-                self.panel.show(below: button)
+                guard let self else { return false }
+                self.showPanel()
                 return true
             }] + Mode.allCases.map { mode in
                 NSAccessibilityCustomAction(name: mode.title) { [weak self] in
@@ -50,6 +50,10 @@ final class StatusItemController: NSObject {
 
     /// The capsule's button, for the self-test to click.
     var button: NSStatusBarButton? { item.button }
+
+    func showPanel() {
+        panel.show(below: item.button)
+    }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
         // Only a mouse click carries a button and modifiers worth reading. An

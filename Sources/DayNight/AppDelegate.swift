@@ -34,6 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        statusItem?.showPanel()
+        return false
+    }
+
     /// Restores keyboard auto-brightness before quitting, but never holds up
     /// logout for more than two seconds: if the private framework hangs, the
     /// recovery marker stays behind and the next launch finishes the job.

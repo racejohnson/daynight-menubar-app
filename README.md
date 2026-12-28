@@ -44,7 +44,7 @@ This builds the app, puts it in your **Applications** folder and opens it. To up
 
 ## Use it
 
-DayNight has no Dock icon; it lives in your menu bar.
+DayNight has no Dock icon; it lives in your menu bar. If the icon is hidden, open the running app again from Spotlight or Finder. The panel opens at the top right of the screen.
 
 - **Click** the item to switch between Day and Away. From Night, a click goes to Day.
 - **Option-click** it to switch to Night, and Option-click again to go back to Day.

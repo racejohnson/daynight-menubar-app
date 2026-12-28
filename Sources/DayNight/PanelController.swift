@@ -59,10 +59,16 @@ final class PanelController {
         return ProcessInfo.processInfo.systemUptime - closedAt <= 0.25
     }
 
-    func show(below button: NSStatusBarButton) {
-        guard let window = button.window, let screen = window.screen else { return }
-        anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
-        self.screen = screen
+    func show(below button: NSStatusBarButton?) {
+        // A second open should keep the selection, scroll position and one set of monitors.
+        if isVisible {
+            panel.orderFrontRegardless()
+            panel.makeKey()
+            return
+        }
+        guard let position = PanelAnchor.menuBar(button) ?? PanelAnchor.topRight() else { return }
+        anchor = position.rect
+        screen = position.screen
         model.panelDidOpen()
         fit()
         content.scroll(.zero)

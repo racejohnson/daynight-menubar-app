@@ -8,6 +8,19 @@ struct PanelViewportTests {
     private let visible = NSRect(x: -1280, y: 40, width: 1280, height: 640)
     private let anchor = NSRect(x: -412, y: 680, width: 24, height: 24)
 
+    @Test func reopensAtTheCornerWhenTheItemHasNoPlace() {
+        let screen = NSRect(x: -1280, y: 0, width: 1280, height: 704)
+        #expect(PanelAnchor.inMenuBar(anchor, on: screen, above: visible))
+        #expect(!PanelAnchor.inMenuBar(.zero, on: screen, above: visible))
+        #expect(!PanelAnchor.inMenuBar(anchor.offsetBy(dx: 1280, dy: 0), on: screen, above: visible))
+        #expect(!PanelAnchor.inMenuBar(anchor.offsetBy(dx: 0, dy: -100), on: screen, above: visible))
+        #expect(PanelAnchor.menuBar(nil) == nil)
+        let corner = NSRect(x: visible.maxX, y: visible.maxY, width: 0, height: 0)
+        let panel = PanelViewport().fit(NSSize(width: 312, height: 320), below: corner, in: visible)
+        #expect(panel.maxX == visible.maxX - 8)
+        #expect(panel.maxY == visible.maxY - 6)
+    }
+
     @Test func centresBelowItemOnAnotherDisplay() {
         let viewport = PanelViewport()
         let size = NSSize(width: 312, height: 320)
