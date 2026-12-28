@@ -2,6 +2,7 @@
 import DayNightCore
 import Foundation
 import ServiceManagement
+import SwiftUI
 import Testing
 
 private struct FakeLoginItem: LoginItemService {
@@ -33,6 +34,20 @@ struct AppModelTests {
             try? await Task.sleep(for: .milliseconds(10))
         }
         return true
+    }
+
+    @Test func panelKeepsItsSizeAcrossPresetsAndCustomLevels() async throws {
+        var sizes: [CGSize] = []
+        for preset in [BrightnessPreset.defaultDay, .defaultAway, .defaultNight, .init(screen: 0.125, keyboard: 0.625)] {
+            let app = await model(MockDisplays([1: preset.screen]), MockKeyboard(preset.keyboard))
+            let content = PanelView(model: app).environment(\.drawsSwitchesForPictures, true)
+            sizes.append(NSHostingView(rootView: content).fittingSize)
+        }
+        let size = try #require(sizes.first)
+        #expect(size.width == PanelMetrics.width)
+        #expect(sizes.allSatisfy { $0 == size })
+        #expect(Percent.label(0.125) == "13%")
+        #expect(Percent.label(0.625) == "63%")
     }
 
     @Test func clickSwapsDayAndAway() async {

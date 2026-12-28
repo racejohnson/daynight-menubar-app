@@ -50,7 +50,7 @@ DayNight has no Dock icon; it lives in your menu bar.
 - **Option-click** it to switch to Night, and Option-click again to go back to Day.
 - **Right-click** it (or Control-click) to open the panel. While the panel is open, a click on the item just closes it.
   - **The two sliders at the top** are the brightness of your screens and your keyboard light. Drag across one to change it. While Day, Away or Night is on, that also sets how bright that one is from now on.
-  - **Day**, **Away** and **Night**: click one to switch to it. The one that's on is filled in, and each says its levels.
+  - **Day**, **Away** and **Night**: click one to switch to it. A checkmark shows the active mode. The meters compare the screen and keyboard levels saved for each mode.
   - **Open at Login**: on by default.
   - **Quit**.
 
@@ -112,7 +112,7 @@ Builds are signed ad hoc. **Open at Login** only works for the copy in Applicati
 |---|---|
 | `Sources/DayNightCore/` | The rules and the hardware. `StateEngine` turns a reading into a mode and a click into a target; `BrightnessController` owns every read and write; `SettingsStore` keeps the levels; `AutoBrightnessGuard` turns keyboard auto-brightness off and puts it back |
 | `Sources/DayNightPrivateAPI/` | The private macOS calls for display and keyboard brightness |
-| `Sources/DayNight/` | The app: `AppModel`, the menu-bar item (`StatusItemController`, `Glyphs`) and the panel (`PanelController`, `PanelView`). `Demo`, `SelfTest` and `ReadmePictures` are the developer tools behind `make selftest` and `make readme` |
+| `Sources/DayNight/` | The app: `AppModel`, the menu-bar item (`StatusItemController`, `Glyphs`) and the panel (`PanelController`, `PanelViewport`, `PanelView` and `PanelStyle`). `Demo`, `SelfTest` and `ReadmePictures` are the developer tools behind `make selftest` and `make readme` |
 | `Sources/DayNightHardwareCheck/` | `make hardware-check` |
 | `Tests/DayNightTests/` | The rules as tests: start here to see what the app promises |
 | `Icon/` | The app icon's drawing and build script |

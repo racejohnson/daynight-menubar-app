@@ -71,14 +71,17 @@ enum SelfTest {
                 Demo.cleanUp()
                 exit(1)
             }
-            check("panel size", window.frame.width == 312, "\(Int(window.frame.width)) × \(Int(window.frame.height)) pt")
+            check("panel size", window.frame.width == PanelMetrics.width, "\(Int(window.frame.width)) × \(Int(window.frame.height)) pt")
 
-            // From the top of the panel, as PanelView lays it out: 10 pt padding,
-            // two 30 pt sliders 8 pt apart, 6 pt, the heading, then 38 pt rows 1 pt apart.
+            // Probe the actual row centres, independent of the current text metrics.
             @MainActor func fromTop(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: window.frame.height - y) }
-            let sliderLeft: CGFloat = 10, sliderWidth: CGFloat = 292
-            let screens: CGFloat = 25, keyboard: CGFloat = 63
-            @MainActor func row(_ index: Int) -> NSPoint { fromTop(150, 101 + CGFloat(index) * 39 + 19) }
+            let sliderLeft = PanelMetrics.inset, sliderWidth = PanelMetrics.width - 2 * sliderLeft
+            let screens = sliderLeft + PanelMetrics.trackHeight / 2
+            let keyboard = screens + PanelMetrics.trackHeight + 8
+            let firstRow = keyboard + PanelMetrics.trackHeight / 2 + 6 + PanelMetrics.headerHeight + PanelMetrics.rowGap
+            @MainActor func row(_ index: Int) -> NSPoint {
+                fromTop(150, firstRow + CGFloat(index) * (PanelMetrics.rowHeight + PanelMetrics.rowGap) + PanelMetrics.rowHeight / 2)
+            }
 
             // 3. A click on a row fades to that mode.
             await click(window, row(2))

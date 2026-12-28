@@ -19,16 +19,13 @@ extension Mode {
         }
     }
 
-    /// The fill of the row that is on, under white text. Day is the app icon's
-    /// sun, deeper than system orange so the text reads (white is at least
-    /// 3.4:1 on it in both appearances). Away is a purple, between the
-    /// two. Night is the icon's night sky in light mode, and a lighter blue
-    /// in dark mode, where the sky colour would vanish.
+    /// The icon’s sun and night sky, with a violet midpoint for Away.
+    /// The badge needs to hold a white symbol, the check to read on glass.
     var tint: Color {
         switch self {
-        case .day: Color(light: (224, 94, 38), dark: (226, 100, 48))
+        case .day: Color(light: (202, 79, 16), dark: (237, 117, 44))
         case .away: Color(light: (140, 78, 181), dark: (173, 106, 219))
-        case .night: Color(light: (42, 50, 111), dark: (74, 86, 184))
+        case .night: Color(light: (61, 75, 172), dark: (115, 132, 241))
         }
     }
 }

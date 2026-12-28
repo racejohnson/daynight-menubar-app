@@ -9,7 +9,7 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let problem = model.problem { Banner(text: problem) }
+            if let problem = model.problem { PanelNote(text: problem).padding(.bottom, 8) }
 
             VStack(spacing: 8) {
                 LevelSlider(model: model, channel: .screens)
@@ -17,11 +17,23 @@ struct PanelView: View {
             }
             .padding(.bottom, 6)
 
-            VStack(spacing: 1) {
-                Heading(
-                    title: "Mode",
-                    hint: model.displayedState.mode.map { "the sliders set \($0.title)" } ?? "the sliders set no mode"
-                )
+            VStack(spacing: PanelMetrics.rowGap) {
+                HStack(spacing: 8) {
+                    Text(model.displayedState.mode.map { "Sliders edit \($0.title)" } ?? "Custom levels")
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.92)
+                    Spacer(minLength: 2)
+                    Text("Screens").frame(width: 56)
+                    Text("Keyboard").frame(width: 56)
+                    Color.clear.frame(width: 16, height: 1)
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.primary.opacity(0.75))
+                .padding(.horizontal, PanelMetrics.inset)
+                .frame(minHeight: PanelMetrics.headerHeight)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
                 ForEach(Mode.allCases, id: \.self) { mode in
                     ModeRow(mode: mode, model: model)
                 }
@@ -29,109 +41,26 @@ struct PanelView: View {
             Rule()
 
             LaunchAtLoginRow(launchAtLogin: model.launchAtLogin)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, PanelMetrics.inset)
                 .padding(.vertical, 2)
 
             Rule()
-            Footer(summary: model.hardwareSummary)
+            PanelFooter(appName: "DayNight") { Text(model.hardwareSummary) }
         }
-        .padding(10)
-        .frame(width: 312)
+        .padding(PanelMetrics.inset)
+        .frame(width: PanelMetrics.width)
         // The panel takes key focus without activating the app; without this its
         // controls would draw in the inactive (grey) style.
         .environment(\.controlActiveState, .key)
     }
 }
 
-// MARK: Small pieces
-
-private struct Rule: View {
-    var body: some View {
-        Divider()
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-    }
-}
-
-private struct Banner: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 11.5))
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.primary.opacity(0.075)))
-            .padding(.bottom, 8)
-    }
-}
-
-private struct Heading: View {
-    let title: String
-    let hint: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(hint)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.top, 2)
-        .padding(.bottom, 3)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
-extension EnvironmentValues {
-    /// True in the off-screen pictures (`--readme`), where the system switch
-    /// draws grey because its window is not the key window.
-    @Entry var drawsSwitchesForPictures = false
-}
-
-/// A stand-in for the system's mini switch as it looks in the open panel.
-private struct DrawnSwitchStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-            Capsule()
-                .fill(configuration.isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.16)))
-                .frame(width: 36, height: 17)
-                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                    Capsule()
-                        .fill(.white)
-                        .frame(width: 22, height: 13)
-                        .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
-                        .padding(2)
-                }
-        }
-    }
-}
-
 private struct LaunchAtLoginRow: View {
     let launchAtLogin: LaunchAtLogin
-    @Environment(\.drawsSwitchesForPictures) private var drawsSwitch
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            let toggle = Toggle(isOn: Binding(get: { launchAtLogin.isEnabled }, set: launchAtLogin.setEnabled)) {
-                Text("Open at Login")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if drawsSwitch {
-                toggle.toggleStyle(DrawnSwitchStyle())
-            } else {
-                toggle.toggleStyle(.switch).controlSize(.mini)
-            }
-
+            SwitchRow(title: "Open at Login", isOn: Binding(get: { launchAtLogin.isEnabled }, set: launchAtLogin.setEnabled))
             if let issue = launchAtLogin.issue {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(issue.message)
@@ -145,27 +74,6 @@ private struct LaunchAtLoginRow: View {
                 .font(.system(size: 11))
             }
         }
-    }
-}
-
-private struct Footer: View {
-    let summary: String
-    @State private var isHoveringQuit = false
-
-    var body: some View {
-        HStack {
-            Text(summary)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("Quit") { NSApp.terminate(nil) }
-                .buttonStyle(.plain)
-                .foregroundStyle(isHoveringQuit ? .primary : .secondary)
-                .onHover { isHoveringQuit = $0 }
-                .help("Quit DayNight (⌘Q)")
-        }
-        .font(.system(size: 11.5))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 2)
     }
 }
 
@@ -208,7 +116,7 @@ private struct LevelSlider: View {
             let width = geometry.size.width * (canSet ? value : 0)
             ZStack(alignment: .leading) {
                 // With nothing to set, a fainter, empty track.
-                Capsule().fill(.primary.opacity(canSet ? 0.08 : 0.05))
+                Capsule().fill(.primary.opacity(canSet ? 0.115 : 0.05))
                 // The label is drawn twice, each copy clipped to its own side of
                 // the edge, so the text stays readable across it and neither
                 // copy shows through the other.
@@ -226,6 +134,7 @@ private struct LevelSlider: View {
                     .mask(alignment: .leading) { Rectangle().frame(width: width) }
             }
             .clipShape(Capsule())
+            .overlay(Capsule(style: .circular).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
             .contentShape(Capsule())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in
@@ -237,7 +146,7 @@ private struct LevelSlider: View {
             // and follows a drag exactly.
             .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: model.displayedState)
         }
-        .frame(height: 30)
+        .frame(height: PanelMetrics.trackHeight)
         // Focus comes from the keyboard only (Tab, with keyboard navigation
         // on), so a click leaves no focus ring behind.
         .focusable(canSet, interactions: .activate)
@@ -261,10 +170,10 @@ private struct LevelSlider: View {
                 in: 0...1, step: 1.0 / 16
             ) { Text(title) }
             .disabled(!canSet)
-            .accessibilityValue("\(Int((value * 100).rounded())) percent")
+            .accessibilityValue(canSet ? "\(Int((value * 100).rounded())) percent" : "Unavailable")
             .accessibilityHint(canSet ? spokenHint : note)
         }
-        .help(note)
+        .help(spokenHint)
     }
 
     private func set(_ level: Double) {
@@ -277,18 +186,24 @@ private struct LevelSlider: View {
                 .symbolRenderingMode(.monochrome)
                 .font(.system(size: 12, weight: .medium))
                 // As wide as a row's badge, so the glyphs and the names line up down the panel.
-                .frame(width: 26)
+                .frame(width: PanelMetrics.badge)
             Text(title)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
             Spacer(minLength: 4)
             if canSet {
+                if isMissing {
+                    Text("Saved")
+                        .font(.system(size: 11))
+                }
                 Percent(level: value)
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .opacity(0.6)
+                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                    .opacity(0.8)
+            } else {
+                Text("Unavailable")
+                    .font(.system(size: 11))
             }
         }
-        // The right edge lines up with the heading's hint and Quit.
         .padding(.leading, 8)
         .padding(.trailing, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -297,7 +212,7 @@ private struct LevelSlider: View {
 
 /// A percentage that counts along with the fill beside it when a mode
 /// change glides, where plain text would jump to the new number at once.
-private struct Percent: View, Animatable {
+struct Percent: View, Animatable {
     var level: Double
 
     nonisolated var animatableData: Double {
@@ -306,13 +221,18 @@ private struct Percent: View, Animatable {
     }
 
     var body: some View {
-        Text(level, format: .percent.precision(.fractionLength(0)))
+        Text(Self.label(level))
+    }
+
+    /// The slider and row must round half steps the same way (two key presses = 12.5%).
+    static func label(_ value: Double) -> String {
+        "\(Int((value * 100).rounded()))%"
     }
 }
 
 // MARK: Mode rows
 
-/// One mode: click it to fade to it. The one that is on is filled with its colour.
+/// Compare the presets without reading the same two channel names on every row.
 private struct ModeRow: View {
     let mode: Mode
     let model: AppModel
@@ -326,42 +246,29 @@ private struct ModeRow: View {
 
     private var detail: String {
         let preset = model.preset(for: mode)
-        return "Screens \(Self.percent(preset.screen)) · Keyboard \(Self.percent(preset.keyboard))"
+        return "Screens \(Percent.label(preset.screen)) · Keyboard \(Percent.label(preset.keyboard))"
     }
-
-    private static func percent(_ value: Double) -> String { "\(Int((value * 100).rounded()))%" }
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: mode.symbolName)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(isActive ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .symbolEffect(.pulse, options: .repeat(.continuous), isActive: isFading && !reduceMotion)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(isActive ? AnyShapeStyle(.white.opacity(0.24)) : AnyShapeStyle(.primary.opacity(0.075))))
+                .panelBadge(isActive ? mode.tint : nil)
 
-            VStack(alignment: .leading, spacing: 0) {
-                Text(mode.title)
-                    .font(.system(size: 13, weight: isActive ? .semibold : .medium))
-                Text(detail)
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(isActive ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.secondary))
-            }
-            .foregroundStyle(isActive ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .lineLimit(1)
-
+            Text(mode.title)
+                .font(.system(size: 13, weight: isActive ? .semibold : .medium))
             Spacer(minLength: 2)
+
+            let preset = model.preset(for: mode)
+            level(preset.screen)
+            level(preset.keyboard)
+            SelectionMark(tint: mode.tint).opacity(isActive ? 1 : 0)
         }
-        // The right edge lines up with the heading, the rules and the switch.
         .padding(.leading, 8)
-        .padding(.trailing, 10)
-        .frame(height: 38)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isActive ? AnyShapeStyle(mode.tint) : AnyShapeStyle(.primary.opacity(isHovering || isFocused ? 0.055 : 0)))
-        }
+        .padding(.trailing, PanelMetrics.inset)
+        .panelRow(selection: isActive ? mode.tint : nil, hovered: isHovering, focused: isFocused)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isActive)
-        .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .onTapGesture {
             // A click focuses the row; let go, so its fill does not outstay the pointer.
@@ -370,18 +277,34 @@ private struct ModeRow: View {
         }
         .focusable()
         .focused($isFocused)
-        // No system focus ring: a click focuses the row, and the ring then
-        // reads as a stray border. A focused row takes the hover fill instead.
         .focusEffectDisabled()
         .onKeyPress(keys: [.return, .space]) { _ in
             model.apply(mode)
             return .handled
         }
         .accessibilityElement(children: .ignore)
+        .help("\(mode.title) · \(detail)")
         .accessibilityLabel(mode.title)
         .accessibilityValue(detail)
         .accessibilityHint("Fades to \(mode.title)")
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.apply(mode) }
+    }
+
+    private func level(_ value: Double) -> some View {
+        VStack(spacing: 4) {
+            Text(Percent.label(value))
+                .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(.primary.opacity(isActive ? 1 : 0.78))
+            Capsule()
+                .fill(.primary.opacity(0.1))
+                .frame(width: 44, height: 3)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(isActive ? AnyShapeStyle(mode.tint) : AnyShapeStyle(.primary.opacity(0.4)))
+                        .frame(width: 44 * value)
+                }
+        }
+        .frame(width: 56)
     }
 }
