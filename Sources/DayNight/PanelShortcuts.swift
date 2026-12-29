@@ -40,18 +40,33 @@ enum PanelCommand: Equatable {
     }
 }
 
+extension View {
+    /// Expose the same shortcut through VoiceOver without speaking the keycap twice.
+    func panelShortcut(_ number: Int?) -> some View {
+        accessibilityCustomContent(
+            AccessibilityCustomContentKey("Keyboard shortcut"),
+            number.map { Text("Command \($0)") }, importance: .high
+        )
+    }
+}
+
 /// The keycap uses the checkmark's column without pushing the text around.
 struct PanelKeycap: View {
     let key: String
+    var selected = false
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         Text("⌘\(key)")
-            .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-            .foregroundStyle(.primary)
+            .font(.system(size: 10.5, weight: selected ? .semibold : .medium).monospacedDigit())
+            .foregroundStyle(selected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
             .frame(width: 27, height: 18)
-            .background(.background.opacity(0.72), in: shape)
+            // A filled cap replaces the checkmark even when color is hard to see.
+            .background {
+                if selected { shape.fill(.primary) }
+                else { shape.fill(.background.opacity(0.72)) }
+            }
             .overlay(shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.6 : 0.20), lineWidth: 0.5))
             .fixedSize()
             .allowsHitTesting(false)
@@ -78,7 +93,7 @@ struct ShortcutButton: View {
         .onHover { hovering = $0 }
         .help(shortcuts.pinned ? "Hide keyboard shortcuts" : "Show keyboard shortcuts or hold ⌘")
         .accessibilityLabel("Keyboard shortcuts")
-        .accessibilityValue(shortcuts.pinned ? "Shown" : "Hidden")
+        .accessibilityValue(shortcuts.isShowing ? "Shown" : "Hidden")
         .accessibilityHint("Hold Command to show shortcuts temporarily")
     }
 }

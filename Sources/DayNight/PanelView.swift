@@ -235,7 +235,7 @@ private struct ModeRow: View {
             level(preset.screen)
             level(preset.keyboard)
             if shortcuts.isShowing, !model.hasNothingToSet {
-                PanelKeycap(key: String(shortcut)).frame(width: 16)
+                PanelKeycap(key: String(shortcut), selected: isActive).frame(width: 16)
             } else {
                 SelectionMark(tint: mode.tint).opacity(isActive ? 1 : 0)
             }
@@ -261,6 +261,7 @@ private struct ModeRow: View {
         .help("\(mode.title) · \(detail)")
         .accessibilityLabel(mode.title)
         .accessibilityValue(detail)
+        .panelShortcut(model.hasNothingToSet ? nil : shortcut)
         .accessibilityHint("Fades to \(mode.title)")
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.apply(mode) }

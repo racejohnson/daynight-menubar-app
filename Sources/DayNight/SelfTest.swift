@@ -67,7 +67,7 @@ enum SelfTest {
             check("a click with the panel open only closes it", !panel.isVisible && model.state == .day, "\(open()), \(model.state.title)")
             await click(bar, at, right: true)
             try? await Task.sleep(for: .milliseconds(500))
-            guard let window = NSApp.windows.first(where: { $0.isVisible && $0 !== bar && $0 is NSPanel }) else {
+            guard let window = NSApp.windows.first(where: { $0.isVisible && $0 !== bar && $0 is FloatingPanel }) as? FloatingPanel else {
                 print("selftest: FAIL · No visible panel.")
                 Demo.cleanUp()
                 exit(1)
@@ -124,6 +124,17 @@ enum SelfTest {
             let corner = NSScreen.main?.visibleFrame
             let atCorner = corner.map { abs(window.frame.maxX - ($0.maxX - 8)) <= 1 && abs(window.frame.maxY - ($0.maxY - 6)) <= 1 }
             check("hidden item fallback", panel.isVisible && atCorner == true, "\(window.frame)")
+            let originalFrame = window.frame
+            await modifiers(.command, in: window)
+            check("holding Command reveals shortcuts", window.shortcuts.isShowing && !window.shortcuts.pinned, "\(window.frame)")
+            await modifiers([.command, .shift], in: window)
+            check("other modifiers hide the hints", !window.shortcuts.isShowing, "\(window.frame)")
+            await modifiers([], in: window)
+            // The keyboard button is just to the left of Quit in the footer.
+            await click(window, NSPoint(x: PanelMetrics.width - 66, y: 21))
+            await modifiers(.command, in: window)
+            await modifiers([], in: window)
+            check("pinned hints survive release without resizing", window.shortcuts.pinned && window.frame == originalFrame, "\(window.frame)")
             await command("2", code: 19, in: window)
             await settle()
             check("Command-2 selects Away", model.state == .away, model.state.title)
@@ -132,6 +143,7 @@ enum SelfTest {
             panel.close()
             panel.dismissesForOutsideActivity = true
             _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
+            check("reopening clears shortcuts", !window.shortcuts.pinned, "pinned: \(window.shortcuts.pinned)")
             check("reopen shows the panel", panel.isVisible, "\(window.frame)")
             NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: NSApp)
             check("outside activity dismisses", !panel.isVisible, "panel visible: \(panel.isVisible)")
@@ -143,6 +155,15 @@ enum SelfTest {
     }
 
     // MARK: Synthetic input
+
+    private static func modifiers(_ flags: NSEvent.ModifierFlags, in window: NSWindow) async {
+        if let event = NSEvent.keyEvent(
+            with: .flagsChanged, location: .zero, modifierFlags: flags,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 55
+        ) { NSApp.postEvent(event, atStart: false) }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
 
     private static func command(_ key: String, code: UInt16, in window: NSWindow) async {
         if let event = NSEvent.keyEvent(

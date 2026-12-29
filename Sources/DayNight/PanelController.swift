@@ -157,7 +157,7 @@ final class PanelController {
 
 /// A borderless panel that takes key focus (for Esc, ⌘Q and the sliders)
 /// without activating the app.
-private final class FloatingPanel: NSPanel {
+final class FloatingPanel: NSPanel {
     let shortcuts = PanelShortcuts()
     var onNumber: ((Int) -> Bool)?
     var onCancel: (() -> Void)?
