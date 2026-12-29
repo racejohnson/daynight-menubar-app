@@ -76,9 +76,10 @@ enum SelfTest {
 
             // Probe the actual row centres, independent of the current text metrics.
             @MainActor func fromTop(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: window.frame.height - y) }
-            let sliderLeft = PanelMetrics.inset, sliderWidth = PanelMetrics.width - 2 * sliderLeft
-            let screens = sliderLeft + PanelMetrics.trackHeight / 2
-            let keyboard = screens + PanelMetrics.trackHeight + 8
+            let sliderLeft = PanelMetrics.inset + PanelMetrics.trackInset
+            let sliderWidth = PanelMetrics.width - 2 * sliderLeft
+            let screens = PanelMetrics.inset + PanelMetrics.trackHeight / 2
+            let keyboard = screens + PanelMetrics.trackHeight
             let firstRow = keyboard + PanelMetrics.trackHeight / 2 + 6 + PanelMetrics.headerHeight + PanelMetrics.rowGap
             @MainActor func row(_ index: Int) -> NSPoint {
                 fromTop(150, firstRow + CGFloat(index) * (PanelMetrics.rowHeight + PanelMetrics.rowGap) + PanelMetrics.rowHeight / 2)

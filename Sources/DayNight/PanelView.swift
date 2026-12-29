@@ -13,15 +13,16 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let problem = model.problem { PanelNote(text: problem).padding(.bottom, 8) }
 
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
                 LevelSlider(model: model, channel: .screens)
                 LevelSlider(model: model, channel: .keyboard)
             }
+            .levelGroup()
             .padding(.bottom, 6)
 
             VStack(spacing: PanelMetrics.rowGap) {
                 HStack(spacing: 8) {
-                    Text(model.displayedState.mode.map { "Sliders edit \($0.title)" } ?? "Custom levels")
+                    Text(model.displayedState.mode.map { "Editing \($0.title)" } ?? "Custom levels")
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.92)
@@ -84,7 +85,7 @@ private struct LaunchAtLoginRow: View {
 
 // MARK: Level slider
 
-/// A Control Center–style slider for the screens or the keyboard light. It
+/// A slider for the screens or the keyboard light. It
 /// shows the mode that is on and sets it as it is dragged; with no mode on it
 /// shows the brightness as it is and sets that, changing no mode.
 private struct LevelSlider: View {
@@ -117,41 +118,33 @@ private struct LevelSlider: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width * (canSet ? value : 0)
-            ZStack(alignment: .leading) {
-                // With nothing to set, a fainter, empty track.
-                Capsule().fill(.primary.opacity(canSet ? 0.115 : 0.05))
-                // The label is drawn twice, each copy clipped to its own side of
-                // the edge, so the text stays readable across it and neither
-                // copy shows through the other.
-                label
-                    .foregroundStyle(isMissing ? .secondary : .primary)
-                    .mask(alignment: .trailing) { Rectangle().frame(width: max(geometry.size.width - width, 0)) }
-                // White in both appearances, as in Control Center. A plain
-                // colour, because `.primary` goes grey on glass. Grey when the
-                // hardware is missing and the level is only being kept.
-                Rectangle()
-                    .fill(isMissing ? AnyShapeStyle(.primary.opacity(0.11)) : AnyShapeStyle(Color.white.opacity(0.92)))
-                    .frame(width: width)
-                label
-                    .foregroundStyle(isMissing ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.black))
-                    .mask(alignment: .leading) { Rectangle().frame(width: width) }
-            }
-            .clipShape(Capsule())
-            .overlay(Capsule(style: .circular).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
-            .contentShape(Capsule())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { drag in
-                    guard canSet, geometry.size.width > 0 else { return }
-                    set(min(max(drag.location.x / geometry.size.width, 0), 1))
+        let tint = isMissing ? Color.secondary : model.displayedState.mode?.tint ?? .accentColor
+        LevelControl(level: canSet ? value : nil, tint: tint, change: set, finish: model.endLevelEdit) {
+            Image(systemName: channel == .screens ? "sun.max.fill" : "keyboard")
+                .symbolRenderingMode(.monochrome)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 16)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if canSet {
+                if isMissing {
+                    Text("Saved")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                 }
-                .onEnded { _ in model.endLevelEdit() })
-            // The fill glides when the mode changes, as the brightness fades,
-            // and follows a drag exactly.
-            .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: model.displayedState)
+                Percent(level: value)
+                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.primary.opacity(0.82))
+            } else {
+                Text("Unavailable")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
         }
-        .frame(height: PanelMetrics.trackHeight)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: model.displayedState)
         // Focus comes from the keyboard only (Tab, with keyboard navigation
         // on), so a click leaves no focus ring behind.
         .focusable(canSet, interactions: .activate)
@@ -178,40 +171,11 @@ private struct LevelSlider: View {
             .accessibilityValue(canSet ? "\(Int((value * 100).rounded())) percent" : "Unavailable")
             .accessibilityHint(canSet ? spokenHint : note)
         }
-        .help(spokenHint)
+        .help(canSet ? "\(spokenHint)\nOption-drag to fine-tune" : note)
     }
 
     private func set(_ level: Double) {
         channel == .screens ? model.setScreen(level) : model.setKeyboard(level)
-    }
-
-    private var label: some View {
-        HStack(spacing: 8) {
-            Image(systemName: channel == .screens ? "display" : "keyboard")
-                .symbolRenderingMode(.monochrome)
-                .font(.system(size: 12, weight: .medium))
-                // As wide as a row's badge, so the glyphs and the names line up down the panel.
-                .frame(width: PanelMetrics.badge)
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if canSet {
-                if isMissing {
-                    Text("Saved")
-                        .font(.system(size: 11))
-                }
-                Percent(level: value)
-                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
-                    .opacity(0.8)
-            } else {
-                Text("Unavailable")
-                    .font(.system(size: 11))
-            }
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
