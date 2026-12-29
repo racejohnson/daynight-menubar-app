@@ -157,6 +157,7 @@ private struct DrawnSwitchStyle: ToggleStyle {
 struct PanelFooter<Summary: View>: View {
     let appName: String
     @ViewBuilder let summary: Summary
+    @Environment(PanelShortcuts.self) private var shortcuts
     @State private var hovering = false
 
     var body: some View {
@@ -164,12 +165,17 @@ struct PanelFooter<Summary: View>: View {
             summary
                 .foregroundStyle(.primary.opacity(0.72))
             Spacer(minLength: 4)
+            ShortcutButton()
             Button {
                 NSApp.terminate(nil)
             } label: {
                 Text("Quit")
                     .fontWeight(.medium)
                     .foregroundStyle(.primary.opacity(hovering ? 1 : 0.8))
+                    .opacity(shortcuts.isShowing ? 0 : 1)
+                    .overlay {
+                        if shortcuts.isShowing { PanelKeycap(key: "Q") }
+                    }
                     .padding(.horizontal, 9)
                     .frame(height: 22)
                     .background(.primary.opacity(hovering ? 0.09 : 0), in: Capsule())

@@ -71,7 +71,7 @@ final class AppModel {
     }
 
     /// Nothing here can be set: no built-in or Apple display, and no keyboard backlight.
-    private var hasNothingToSet: Bool { hasRead && displayCount == 0 && !hasKeyboard }
+    var hasNothingToSet: Bool { hasRead && displayCount == 0 && !hasKeyboard }
 
     var problem: String? {
         if hasNothingToSet {
@@ -179,6 +179,12 @@ final class AppModel {
                 lastApplied: settings.lastApplied, alternate: alternate
             ))
         }
+    }
+
+    func chooseShortcut(_ number: Int) -> Bool {
+        guard !hasNothingToSet, (1...Mode.allCases.count).contains(number) else { return false }
+        apply(Mode.allCases[number - 1])
+        return true
     }
 
     /// Fades every display and the keyboard to `mode`.

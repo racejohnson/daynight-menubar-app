@@ -7,6 +7,8 @@ import SwiftUI
 struct PanelView: View {
     let model: AppModel
 
+    var shortcuts = PanelShortcuts()
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let problem = model.problem { PanelNote(text: problem).padding(.bottom, 8) }
@@ -34,8 +36,8 @@ struct PanelView: View {
                 .frame(minHeight: PanelMetrics.headerHeight)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                ForEach(Mode.allCases, id: \.self) { mode in
-                    ModeRow(mode: mode, model: model)
+                ForEach(Array(Mode.allCases.enumerated()), id: \.element) { index, mode in
+                    ModeRow(mode: mode, model: model, shortcut: index + 1)
                 }
             }
             Rule()
@@ -52,6 +54,9 @@ struct PanelView: View {
         // The panel takes key focus without activating the app; without this its
         // controls would draw in the inactive (grey) style.
         .environment(\.controlActiveState, .key)
+        .environment(shortcuts)
+        // A nonactivating window must accept the first click on a row or switch.
+        .allowsWindowActivationEvents(true)
     }
 }
 
@@ -136,7 +141,6 @@ private struct LevelSlider: View {
             .clipShape(Capsule())
             .overlay(Capsule(style: .circular).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
             .contentShape(Capsule())
-            .allowsWindowActivationEvents(true)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in
                     guard canSet, geometry.size.width > 0 else { return }
@@ -237,6 +241,8 @@ struct Percent: View, Animatable {
 private struct ModeRow: View {
     let mode: Mode
     let model: AppModel
+    let shortcut: Int
+    @Environment(PanelShortcuts.self) private var shortcuts
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
@@ -264,19 +270,23 @@ private struct ModeRow: View {
             let preset = model.preset(for: mode)
             level(preset.screen)
             level(preset.keyboard)
-            SelectionMark(tint: mode.tint).opacity(isActive ? 1 : 0)
+            if shortcuts.isShowing, !model.hasNothingToSet {
+                PanelKeycap(key: String(shortcut)).frame(width: 16)
+            } else {
+                SelectionMark(tint: mode.tint).opacity(isActive ? 1 : 0)
+            }
         }
         .padding(.leading, 8)
         .padding(.trailing, PanelMetrics.inset)
         .panelRow(selection: isActive ? mode.tint : nil, hovered: isHovering, focused: isFocused)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isActive)
-        .onHover { isHovering = $0 }
+        .onHover { isHovering = $0 && !model.hasNothingToSet }
         .onTapGesture {
             // A click focuses the row; let go, so its fill does not outstay the pointer.
             isFocused = false
             model.apply(mode)
         }
-        .focusable()
+        .focusable(!model.hasNothingToSet)
         .focused($isFocused)
         .focusEffectDisabled()
         .onKeyPress(keys: [.return, .space]) { _ in
@@ -290,6 +300,7 @@ private struct ModeRow: View {
         .accessibilityHint("Fades to \(mode.title)")
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.apply(mode) }
+        .disabled(model.hasNothingToSet)
     }
 
     private func level(_ value: Double) -> some View {

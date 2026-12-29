@@ -44,7 +44,7 @@ enum ReadmePictures {
     /// The panel's content on a flat stand-in for the glass, at the display's scale.
     static func render(_ model: AppModel, dark: Bool) -> NSBitmapImageRep? {
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        let view = PanelView(model: model)
+        let view = PanelView(model: model, shortcuts: PanelShortcuts(pinned: dark))
             .background(Color(nsColor: backdrop(dark: dark)))
             .environment(\.colorScheme, dark ? .dark : .light)
             // System switches draw grey in a window that is not on screen.

@@ -50,6 +50,20 @@ struct AppModelTests {
         #expect(Percent.label(0.625) == "63%")
     }
 
+    @Test func numberedShortcutsUseThePresetOrder() async {
+        let displays = MockDisplays([1: 1])
+        let app = await model(displays, MockKeyboard(1))
+        let disconnected = await model(MockDisplays([:]), MockKeyboard(nil))
+        #expect(!disconnected.chooseShortcut(1))
+        #expect(!app.chooseShortcut(0))
+        #expect(!app.chooseShortcut(4))
+        for (number, mode) in [(2, Mode.away), (3, .night), (1, .day)] {
+            #expect(app.chooseShortcut(number))
+            #expect(await waitUntil { app.fadingTo == nil && app.state.mode == mode })
+            #expect(displays.values[1] == app.preset(for: mode).screen)
+        }
+    }
+
     @Test func clickSwapsDayAndAway() async {
         let displays = MockDisplays([1: 1, 2: 1])
         let keyboard = MockKeyboard(1)

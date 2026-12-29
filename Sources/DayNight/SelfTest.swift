@@ -123,6 +123,11 @@ enum SelfTest {
             let corner = NSScreen.main?.visibleFrame
             let atCorner = corner.map { abs(window.frame.maxX - ($0.maxX - 8)) <= 1 && abs(window.frame.maxY - ($0.maxY - 6)) <= 1 }
             check("hidden item fallback", panel.isVisible && atCorner == true, "\(window.frame)")
+            await command("2", code: 19, in: window)
+            await settle()
+            check("Command-2 selects Away", model.state == .away, model.state.title)
+            await command("w", code: 13, in: window)
+            check("Command-W closes only the panel", !panel.isVisible, "panel visible: \(panel.isVisible)")
             panel.close()
             panel.dismissesForOutsideActivity = true
             _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
@@ -137,6 +142,15 @@ enum SelfTest {
     }
 
     // MARK: Synthetic input
+
+    private static func command(_ key: String, code: UInt16, in window: NSWindow) async {
+        if let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+            characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code
+        ) { NSApp.postEvent(event, atStart: false) }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
 
     private static func post(_ type: NSEvent.EventType, _ window: NSWindow, _ point: NSPoint, _ modifiers: NSEvent.ModifierFlags) async {
         let isUp = type == .leftMouseUp || type == .rightMouseUp

@@ -19,7 +19,7 @@ Getting a Mac ready for the evening means turning down each screen and the keybo
 DayNight does it in one click. It sits in your menu bar with three settings: **Day** for full brightness, **Away** for when you step away from the computer, and **Night** for overnight. Click it and every screen and the keyboard light fade down together. Click again and they come back.
 
 <p align="center">
-  <img src="docs/panel.png" width="840" alt="The DayNight panel open below its menu-bar item, three times: Day switched on and Away switched on in light mode, and Night switched on in dark mode">
+  <img src="docs/panel.png" width="840" alt="The DayNight panel open below its menu-bar item, three times: Day switched on and Away switched on in light mode, and Night switched on in dark mode with shortcuts visible">
 </p>
 
 - **Everything at once.** Every screen and the keyboard light fade together in about half a second.
@@ -60,7 +60,9 @@ Out of the box, Day is 100% for the screens and keyboard, Away is 50% for both, 
 
 The item holds a sun, a walking figure and a moon, and lights the one that's on: <img src="docs/icon-day.png" height="20" alt="the sun lit"> for Day, <img src="docs/icon-away.png" height="20" alt="the walking figure lit"> for Away and <img src="docs/icon-night.png" height="20" alt="the moon lit"> for Night. When the brightness matches none of them, no mode is on and none is lit: <img src="docs/icon-custom.png" height="20" alt="all three faint">.
 
-From the keyboard: Tab moves between Day, Away and Night, and Return or Space switches to one. Esc closes the panel. With **Keyboard navigation** turned on in System Settings, Tab also reaches the two sliders: the arrow keys move one a step, as the brightness keys do, and Option with an arrow moves it one percent.
+With the panel open, hold **⌘** or click the keyboard icon to see shortcuts. **⌘1** switches to Day, **⌘2** to Away and **⌘3** to Night.
+
+Tab moves between Day, Away and Night, and Return or Space switches to one. Esc or **⌘W** closes the panel. With **Keyboard navigation** turned on in System Settings, Tab also reaches the two sliders: the arrow keys move one a step, as the brightness keys do, and Option with an arrow moves it one percent.
 
 ## Questions
 
@@ -112,7 +114,7 @@ Builds are signed ad hoc. **Open at Login** only works for the copy in Applicati
 |---|---|
 | `Sources/DayNightCore/` | The rules and the hardware. `StateEngine` turns a reading into a mode and a click into a target; `BrightnessController` owns every read and write; `SettingsStore` keeps the levels; `AutoBrightnessGuard` turns keyboard auto-brightness off and puts it back |
 | `Sources/DayNightPrivateAPI/` | The private macOS calls for display and keyboard brightness |
-| `Sources/DayNight/` | The app: `AppModel`, the menu-bar item (`StatusItemController`, `Glyphs`) and the panel (`PanelController`, `PanelViewport`, `PanelView` and `PanelStyle`). `Demo`, `SelfTest` and `ReadmePictures` are the developer tools behind `make selftest` and `make readme` |
+| `Sources/DayNight/` | The app: `AppModel`, the menu-bar item (`StatusItemController`, `Glyphs`) and the panel (`PanelController`, `PanelViewport`, `PanelView`, `PanelStyle` and `PanelShortcuts`). `Demo`, `SelfTest` and `ReadmePictures` are the developer tools behind `make selftest` and `make readme` |
 | `Sources/DayNightHardwareCheck/` | `make hardware-check` |
 | `Tests/DayNightTests/` | The rules as tests: start here to see what the app promises |
 | `Icon/` | The app icon's drawing and build script |
