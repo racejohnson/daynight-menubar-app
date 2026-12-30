@@ -76,10 +76,10 @@ enum SelfTest {
 
             // Probe the actual row centres, independent of the current text metrics.
             @MainActor func fromTop(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: window.frame.height - y) }
-            let sliderLeft = PanelMetrics.inset + PanelMetrics.trackInset
+            let sliderLeft = PanelMetrics.inset
             let sliderWidth = PanelMetrics.width - 2 * sliderLeft
             let screens = PanelMetrics.inset + PanelMetrics.trackHeight / 2
-            let keyboard = screens + PanelMetrics.trackHeight
+            let keyboard = screens + PanelMetrics.trackHeight + PanelMetrics.trackGap
             let firstRow = keyboard + PanelMetrics.trackHeight / 2 + 6 + PanelMetrics.headerHeight + PanelMetrics.rowGap
             @MainActor func row(_ index: Int) -> NSPoint {
                 fromTop(150, firstRow + CGFloat(index) * (PanelMetrics.rowHeight + PanelMetrics.rowGap) + PanelMetrics.rowHeight / 2)
@@ -98,6 +98,16 @@ enum SelfTest {
                 "Night’s screens are \(Int((model.preset(for: .night).screen * 100).rounded()))%, \(model.state.title) is on"
             )
 
+            let percentage = fromTop(sliderLeft + sliderWidth - 23, screens)
+            await click(window, percentage)
+            await settle()
+            let unchanged = model.preset(for: .night).screen
+            check("click the percentage", abs(unchanged - 0.25) < 0.001, "Night stayed at \(unchanged)")
+            await drag(window, from: percentage, by: -20)
+            await settle()
+            let fine = model.preset(for: .night).screen
+            check("fine adjustment", abs(fine - 0.20) < 0.001 && model.state == .night, "20 pt left from 25% gave \(fine)")
+
             // 5. With no mode on, a slider sets the brightness and no mode.
             await demo.show(BrightnessPreset(screen: 0.72, keyboard: 0.35))
             check("brightness keys leave every mode", model.state == .custom, model.state.title)
@@ -109,8 +119,13 @@ enum SelfTest {
                 "keyboard at \(demo.keyboard.level), \(model.state.title), modes unchanged: \(model.presets == before)"
             )
 
+            await drag(window, from: fromTop(sliderLeft + sliderWidth / 2, keyboard), by: 12, modifiers: .option)
+            await settle()
+            check("Option-drag Keyboard", abs(demo.keyboard.level - 0.63) < 0.001 && model.presets == before,
+                  "12 pt right from 60% gave \(demo.keyboard.level)")
+
             // 6. With no mode on, a click goes to whichever of Day and Away is the
-            // bigger change: Day, from screens at 72% and keys at 60%. The first
+            // bigger change: Day, from screens at 72% and keys at 63%. The first
             // click here only closes the panel.
             await click(bar, at)
             await settle()
@@ -182,6 +197,14 @@ enum SelfTest {
             eventNumber: 0, clickCount: 1, pressure: isUp ? 0 : 1
         ) { NSApp.postEvent(event, atStart: false) }
         try? await Task.sleep(for: .milliseconds(30))
+    }
+
+    private static func drag(_ window: NSWindow, from start: NSPoint, by dx: CGFloat, modifiers: NSEvent.ModifierFlags = []) async {
+        await post(.leftMouseDown, window, start, modifiers)
+        for step in 1...4 {
+            await post(.leftMouseDragged, window, NSPoint(x: start.x + dx * CGFloat(step) / 4, y: start.y), modifiers)
+        }
+        await post(.leftMouseUp, window, NSPoint(x: start.x + dx, y: start.y), modifiers)
     }
 
     /// `point` is in the window's own coordinates.

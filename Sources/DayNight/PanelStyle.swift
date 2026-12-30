@@ -9,8 +9,8 @@ enum PanelMetrics {
     static let rowGap: CGFloat = 2
     static let headerHeight: CGFloat = 24
     static let badge: CGFloat = 26
-    static let trackHeight: CGFloat = 44
-    static let trackInset: CGFloat = 13
+    static let trackHeight: CGFloat = 36
+    static let trackGap: CGFloat = 8
 }
 
 extension View {

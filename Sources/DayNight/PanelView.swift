@@ -13,11 +13,10 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let problem = model.problem { PanelNote(text: problem).padding(.bottom, 8) }
 
-            VStack(spacing: 0) {
+            VStack(spacing: PanelMetrics.trackGap) {
                 LevelSlider(model: model, channel: .screens)
                 LevelSlider(model: model, channel: .keyboard)
             }
-            .levelGroup()
             .padding(.bottom, 6)
 
             VStack(spacing: PanelMetrics.rowGap) {
@@ -96,6 +95,7 @@ private struct LevelSlider: View {
     let model: AppModel
     let channel: Channel
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var value: Double { channel == .screens ? model.levels.screen : model.levels.keyboard }
@@ -122,26 +122,25 @@ private struct LevelSlider: View {
         LevelControl(level: canSet ? value : nil, tint: tint, change: set, finish: model.endLevelEdit) {
             Image(systemName: channel == .screens ? "sun.max.fill" : "keyboard")
                 .symbolRenderingMode(.monochrome)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 16)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(isMissing ? Color.secondary : scheme == .dark ? .white : tint)
+                .frame(width: PanelMetrics.badge)
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .lineLimit(1)
             Spacer(minLength: 4)
+            if canSet && isMissing {
+                Text("Saved")
+                    .font(.system(size: 11))
+                    .opacity(0.88)
+            }
+        } readout: {
             if canSet {
-                if isMissing {
-                    Text("Saved")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
                 Percent(level: value)
-                    .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.primary.opacity(0.82))
             } else {
                 Text("Unavailable")
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .opacity(0.8)
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: model.displayedState)
@@ -171,7 +170,7 @@ private struct LevelSlider: View {
             .accessibilityValue(canSet ? "\(Int((value * 100).rounded())) percent" : "Unavailable")
             .accessibilityHint(canSet ? spokenHint : note)
         }
-        .help(canSet ? "\(spokenHint)\nOption-drag to fine-tune" : note)
+        .help(canSet ? "\(spokenHint)\nDrag the percentage or Option-drag to fine-tune" : note)
     }
 
     private func set(_ level: Double) {

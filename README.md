@@ -49,7 +49,7 @@ DayNight has no Dock icon; it lives in your menu bar. If the icon is hidden, ope
 - **Click** the item to switch between Day and Away. From Night, a click goes to Day.
 - **Option-click** it to switch to Night, and Option-click again to go back to Day.
 - **Right-click** it (or Control-click) to open the panel. While the panel is open, a click on the item just closes it.
-  - **The two sliders at the top** are the brightness of your screens and your keyboard light. Drag a track to change it. While Day, Away or Night is on, that also sets how bright that one is from now on. For finer adjustments, drag the label or hold Option as you start dragging.
+  - **The two sliders at the top** are the brightness of your screens and your keyboard light. Click or drag the bar to change it. While Day, Away or Night is on, that also sets how bright that one is from now on. For finer adjustments, drag the percentage or Option-drag anywhere on the bar.
   - **Day**, **Away** and **Night**: click one to switch to it. A checkmark shows the active mode. The meters compare the screen and keyboard levels saved for each mode.
   - **Open at Login**: on by default.
   - **Quit**.
